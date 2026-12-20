@@ -1,4 +1,4 @@
-# Payordinals
+# Payout Rejected
 
 A fictional staging newsroom for reviewing prop-firm payout denials. This branch extends the original React/Vite, TypeScript, Tailwind and Supabase project. The original approval, ranking and public profile pages remain outside the active route tree. The Node handler renders pages server-side and serves the reviewed data, media and sitemap. Vite builds browser assets only.
 
@@ -40,7 +40,7 @@ The historical migrations include sample companies. The new migration quarantine
 
 ## Editorial workflow
 
-- Start /submit without signing in. The browser keeps the form and file in memory until email verification. Use a static PNG, JPEG or WebP up to 4 MB and 20 megapixels. The private original is a metadata-stripped WebP re-encoding for review. Purchase information stays private.
+- Start /submit without signing in. The browser keeps the form and file in memory until email verification. Proof is optional. Traders can paste an email excerpt or other evidence, attach a PNG, JPEG or WebP up to 4 MB and 20 megapixels, or skip both. The private original is a metadata-stripped WebP re-encoding for review. The optional influencer name, influencer code, purchase source and pasted evidence are private to the trader and reviewers.
 - /me shows requests for additional evidence and separate consent switches. Declining public posting allows private review. Granting permission later still requires a moderator to publish. Withdrawing posting consent immediately hides the case. Withdrawing social consent cancels pending or approved drafts.
 - At /admin/cases open the report, inspect originals, and request evidence if needed. Mask identifying pixels by dragging over them. Zoom, inspect, and check the manual review declaration. Include a flattened copy only after masking every identifier. Text-only publication is the default. Review all free text and sources for personal details. Each correction needs a separate sanitized public summary and a new image decision.
 - Replies, reports and correction requests enter the same queue. Representatives can submit official statements only for assigned firms. Approve edited public text separately. Update case status and finding independently. Use the published case UUID from its URL as the duplicate merge target. Removal is a soft withdrawal. Audit records and private evidence are retained.

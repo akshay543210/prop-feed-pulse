@@ -103,7 +103,7 @@ export function meta(page: Page) {
     );
   const url = origin() + (path === "/denials" ? "/" : path);
   return {
-    title: title + " | Payordinals",
+    title: title + " | Payout Rejected",
     description,
     index,
     url,
@@ -131,7 +131,7 @@ export async function card(q: Query, key: string) {
   if (rev) check(String(c.revision) === rev, "Unavailable", 404);
   const f = page.firms.find((x) => x.id === (c?.firm_id || id));
   const lines = [
-    "Payordinals   /   PAYOUT CASES                                      DEMO",
+    "Payout Rejected   /   PAYOUT CASES                                      DEMO",
     f?.name || "Payout cases",
     c ? money(c) + " requested" : "Rules & outcomes",
     c ? c.status + "   /   " + c.finding : "Trader reports and firm replies",

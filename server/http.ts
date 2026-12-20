@@ -6,7 +6,7 @@ export function local(handler: RequestListener) {
     const path = req.url!.split("?")[0];
     if (
       /^\/assets\/[\w.-]+$/.test(path) ||
-      path === "/payordinals.svg" ||
+      path === "/payout-rejected.svg" ||
       path === "/robots.txt"
     ) {
       try {

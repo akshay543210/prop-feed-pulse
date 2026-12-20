@@ -8,7 +8,7 @@ export function Masthead() {
     <section className={"hero" + (paused ? " paused" : "")}>
       <div className="hero-text">
         <small>
-          Payordinals <em>/</em> Demo edition
+          Payout Rejected <em>/</em> Demo edition
         </small>
         <h1>
           Payout denial <span>tracker.</span>

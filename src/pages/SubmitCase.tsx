@@ -1,9 +1,10 @@
 import React from "react";
+import { LockKeyhole, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { Login, Command } from "../pfk/client";
 import { api, useDesk } from "../pfk/transport";
 import { markets, currencies, type Firm } from "../pfk/model";
-const STEPS = ["Payout details", "Evidence", "Public preview"];
+const STEPS = ["Payout details", "Denial reason", "Public preview"];
 export function Consent({
   posting,
   social,
@@ -34,10 +35,17 @@ export function Consent({
     </>
   );
 }
-export function Screenshot({ onFile }: { onFile: (f: File) => void }) {
+export function Screenshot({
+  onFile,
+  optional = false,
+}: {
+  onFile: (f: File) => void;
+  optional?: boolean;
+}) {
   return (
     <label>
-      Screenshot · PNG, JPEG or WebP up to 4 MB
+      {optional ? "Payout proof, screenshot or image · optional" : "Screenshot"}
+      <small className="block">PNG, JPEG or WebP up to 4 MB</small>
       <input
         type="file"
         accept="image/png,image/jpeg,image/webp"
@@ -59,6 +67,9 @@ export default function SubmitCase({ firms }: { firms: Firm[] }) {
     date: "",
     claim: "",
     purchase: "",
+    influencer_name: "",
+    influencer_code: "",
+    proof_text: "",
     alias: "",
     posting: false,
     social: false,
@@ -89,8 +100,16 @@ export default function SubmitCase({ firms }: { firms: Firm[] }) {
       className="narrow stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (step === 1 && (!file || file.size > 4000000))
-          return notice("Choose a screenshot up to 4 MB");
+        if (
+          step === 1 &&
+          file &&
+          (!file.size ||
+            file.size > 4000000 ||
+            !["image/jpeg", "image/png", "image/webp"].includes(file.type))
+        )
+          return notice(
+            "Choose a PNG, JPEG or WebP up to 4 MB, or remove the file",
+          );
         if (step < 2) setStep(step + 1);
       }}
     >
@@ -184,12 +203,70 @@ export default function SubmitCase({ firms }: { firms: Firm[] }) {
               />{" "}
               Not provided
             </label>
-            <Screenshot onFile={upload} />
-            {file && <small>Screenshot selected</small>}
-            <label>
-              Purchase source or coupon · optional, private
-              <input maxLength={180} {...field("purchase")} />
-            </label>
+            <section className="stack private-info">
+              <h3>
+                <LockKeyhole />
+                Purchase details
+              </h3>
+              <p>
+                Optional and private. If you bought through an influencer, enter
+                their name, code or both.
+              </p>
+              <label>
+                Influencer name or handle
+                <input
+                  autoComplete="off"
+                  placeholder="@trader"
+                  maxLength={100}
+                  {...field("influencer_name")}
+                />
+              </label>
+              <label>
+                Influencer code
+                <input
+                  autoComplete="off"
+                  placeholder="Referral or discount code"
+                  maxLength={80}
+                  {...field("influencer_code")}
+                />
+              </label>
+              <label>
+                Purchase source or other coupon
+                <input
+                  maxLength={180}
+                  placeholder="Website, group or direct purchase"
+                  {...field("purchase")}
+                />
+              </label>
+            </section>
+            <section className="stack private-info">
+              <h3>
+                <Paperclip />
+                Supporting proof
+              </h3>
+              <p>
+                You can continue without proof. Remove personal or account
+                details from anything you share.
+              </p>
+              {file ? (
+                <div className="row">
+                  <p>Selected · {file.name}</p>
+                  <button type="button" onClick={() => upload(undefined)}>
+                    Remove file
+                  </button>
+                </div>
+              ) : (
+                <Screenshot onFile={upload} optional />
+              )}
+              <label>
+                Email or other evidence · optional
+                <textarea
+                  maxLength={4000}
+                  placeholder="Paste the relevant part of a denial email, support chat or payout record."
+                  {...field("proof_text")}
+                />
+              </label>
+            </section>
           </>
         )}
         {step === 2 && (
@@ -214,8 +291,13 @@ export default function SubmitCase({ firms }: { firms: Firm[] }) {
               <p>{claim}</p>
             </article>
             <p>
-              Only an approved, manually redacted copy of your screenshot may be
-              shared. Your purchase details stay private.
+              Influencer details, purchase information and pasted evidence stay
+              private.{" "}
+              {file
+                ? "Only a manually redacted, approved copy of your image may be published."
+                : !form.proof_text.trim()
+                  ? "You can submit without proof."
+                  : ""}
             </p>
             <Consent
               {...form}

@@ -49,8 +49,8 @@ export function App({ page }: { page: Page }) {
       <header>
         <div className="wrap bar">
           <a className="brand" href="/">
-            <img src="/payordinals.svg" alt="" width="36" height="36" />
-            <strong>Payordinals</strong>
+            <img src="/payout-rejected.svg" alt="" width="36" height="36" />
+            <strong>Payout Rejected</strong>
           </a>
           <nav>
             <a href="/" className={path === "/" ? "active" : ""}>
@@ -140,7 +140,7 @@ export function App({ page }: { page: Page }) {
         )}
       </main>
       <footer className="wrap">
-        Payordinals · Fictional staging edition. Reports reflect individual
+        Payout Rejected · Fictional staging edition. Reports reflect individual
         experiences. No firm-wide rates can be inferred.
       </footer>
     </Desk.Provider>

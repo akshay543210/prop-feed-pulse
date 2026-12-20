@@ -1,4 +1,4 @@
-name: Payordinals staging checks
+name: Payout Rejected staging checks
 on:
   push:
     branches: [pfk-staging]

@@ -1175,3 +1175,52 @@ footer.wrap {
     display: none;
   }
 }
+.private-info {
+  border-top: 1px solid var(--edge);
+  padding-top: 18px;
+}
+.private-info h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.private-info h3 svg {
+  color: var(--gold);
+}
+.private-info p {
+  font-size: 14px;
+}
+.private-info small {
+  margin-top: 4px;
+  letter-spacing: 0;
+  font-size: 12px;
+  text-transform: none;
+}
+.private-info .row button {
+  flex-shrink: 0;
+}
+.brand {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .brand {
+    font-size: 17px;
+    letter-spacing: -0.8px;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-width: 360px) {
+  .brand {
+    font-size: 16px;
+  }
+  .bar .btn svg {
+    display: none;
+  }
+  .bar .btn {
+    padding: 7px;
+    font-size: 12px;
+  }
+}

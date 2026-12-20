@@ -34,10 +34,21 @@ const intake = consent.extend({
   date,
   alias: z.string().trim().max(32),
   claim: line,
-  purchase: z.string().trim().max(180),
+  purchase: z.string().trim().max(180).default(""),
+  influencer_name: z.string().trim().max(100).optional(),
+  influencer_code: z.string().trim().max(80).optional(),
+  proof_text: z.string().trim().max(4000).optional(),
 });
 const publication = intake
-  .omit({ posting: true, social: true, firm_id: true, purchase: true })
+  .pick({
+    market: true,
+    plan: true,
+    amount: true,
+    currency: true,
+    date: true,
+    alias: true,
+    claim: true,
+  })
   .extend({
     finding: z.enum(findings),
     status: z.enum(statuses),
@@ -121,10 +132,10 @@ export async function action(
     check(me.reviewer);
   if (a === "mine" || a === "queue")
     return q(
-      `select c.id,c.firm_id,c.amount::float8,c.currency,c.market,c.plan,c.notes,c.payout_date::text,c.alias,c.stage,c.request,c.posting,c.social,c.revision,c.purchase,v.fields,
+      `select c.id,c.firm_id,c.amount::float8,c.currency,c.market,c.plan,c.notes,c.payout_date::text,c.alias,c.stage,c.request,c.posting,c.social,c.revision,c.purchase,i.influencer_name,i.influencer_code,i.proof_text,v.fields,
  array(select id from pfk.evidence where case_id=c.id order by created desc) files,
  coalesce((select json_agg(json_build_object('id',id,'body',body,'kind',kind,'state',state)) from pfk.messages where case_id=c.id and $2 and state in ('pending','approved')),'[]') messages
- from public.payout_cases c join public.firms f on f.id=c.firm_id left join pfk.versions v on v.case_id=c.id and v.revision=c.revision
+ from public.payout_cases c join public.firms f on f.id=c.firm_id left join pfk.private_intake i on i.case_id=c.id left join pfk.versions v on v.case_id=c.id and v.revision=c.revision
  where f.demo and stage<>'legacy' and ($2 or user_id=$1) order by c.created_at desc`,
       uid,
       a === "queue",
@@ -206,7 +217,16 @@ export async function action(
           d.market,
           d.plan,
         );
-        await evidence();
+        if (d.influencer_name || d.influencer_code || d.proof_text) {
+          await t(
+            "insert into pfk.private_intake(case_id,influencer_name,influencer_code,proof_text) values ($1,$2,$3,$4)",
+            id,
+            d.influencer_name || null,
+            d.influencer_code || null,
+            d.proof_text || null,
+          );
+        }
+        if (file) await evidence();
         await recordConsent();
         return { id };
       }
@@ -421,5 +441,5 @@ export async function action(
   }
 }
 function captionFor(name: string, f: Fields, id: string) {
-  return `DEMO · Payordinals — ${name}: ${money(f)} requested. ${f.status} · ${f.finding}. ${process.env.SITE_ORIGIN}/cases/${id}`;
+  return `DEMO · Payout Rejected — ${name}: ${money(f)} requested. ${f.status} · ${f.finding}. ${process.env.SITE_ORIGIN}/cases/${id}`;
 }

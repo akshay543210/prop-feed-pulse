@@ -59,6 +59,9 @@ export interface RecordRow {
   social: boolean;
   revision: number;
   purchase: string;
+  influencer_name: string | null;
+  influencer_code: string | null;
+  proof_text: string | null;
   fields?: Fields;
   files: string[];
   messages: { id: string; body: string; kind: string; state: string }[];

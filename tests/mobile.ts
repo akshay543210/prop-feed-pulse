@@ -56,8 +56,8 @@ const call = (token: string, a: string, b: object = {}) =>
   action(db, services, token, a, b as Record<string, unknown>, "local");
 try {
   await go("/");
-  assert((await p.title()).includes("Payordinals"));
-  assert.equal(await p.locator(".brand").innerText(), "Payordinals");
+  assert((await p.title()).includes("Payout Rejected"));
+  assert.equal(await p.locator(".brand").innerText(), "Payout Rejected");
   await p.waitForTimeout(1300);
   await p.screenshot({ path: "/tmp/pfk-mobile.png" });
   await p.setViewportSize({ width: 1320, height: 1050 });
@@ -121,13 +121,26 @@ try {
     .withMetadata()
     .png()
     .toBuffer();
+  await p.screenshot({ path: "/tmp/rejected-form.png", fullPage: true });
   await label("Screenshot").setInputFiles({
     name: "private.png",
     mimeType: "image/png",
     buffer: image,
   });
   await label("Purchase").fill("SECRET_COUPON");
+  await label("Influencer name").fill("PRIVATE_HANDLE");
+  await label("Influencer code").fill("PRIVATE_CODE");
+  await label("Email or other evidence").fill("PRIVATE_MAIL");
+
   await click("Continue →");
+  const privateValues = [
+    "PRIVATE_HANDLE",
+    "PRIVATE_CODE",
+    "PRIVATE_MAIL",
+    "SECRET_COUPON",
+  ];
+  for (const value of privateValues)
+    assert(!(await p.locator("body").innerText()).includes(value));
   const owner = await login("owner@example.test");
   await click("Submit for review");
   await p.getByText("Sent for review", { exact: true }).waitFor();
@@ -135,6 +148,9 @@ try {
     owner,
     "mine",
   )) as import("../src/pfk/model.js").RecordRow[];
+  assert.equal(row.influencer_name, "PRIVATE_HANDLE");
+  assert.equal(row.influencer_code, "PRIVATE_CODE");
+  assert.equal(row.proof_text, "PRIVATE_MAIL");
   const id = row.id,
     file = row.files[0],
     ownerId = await services.identify(owner);
@@ -212,6 +228,12 @@ try {
   const url = "/cases/" + id;
   await go(url);
   const html = await (await fetch(base + url)).text();
+  const publicData =
+    html +
+    (await (await fetch(base + "/published.json")).text()) +
+    JSON.stringify(await call(mod, "drafts"));
+  for (const value of privateValues) assert(!publicData.includes(value));
+
   assert(
     !html.includes("SECRET_COUPON") &&
       !html.includes(file) &&
@@ -336,6 +358,33 @@ try {
     revision: 1,
   });
   assert.equal((await fetch(base + url)).status, 404);
+  await p.evaluate((t) => sessionStorage.setItem("pfk", t), owner);
+  for (const withMail of [false, true]) {
+    await go("/submit");
+    await label("Firm").selectOption({ index: 1 });
+    await label("Plan").fill("50K");
+    await label("Requested payout").fill(withMail ? "111" : "222");
+    await label("Denial date").fill("2026-01-01");
+    await click("Continue →");
+    await label("Not provided").check();
+    if (withMail) {
+      await label("Email or other evidence").fill("Private support email");
+      await label("Influencer code").fill("ONLY_CODE");
+    }
+    await click("Continue →");
+    await click("Submit for review");
+    await p.getByText("Sent for review", { exact: true }).waitFor();
+    const [item] = (await call(
+      owner,
+      "mine",
+    )) as import("../src/pfk/model.js").RecordRow[];
+    assert.equal(item.files.length, 0);
+    assert.equal(item.proof_text, withMail ? "Private support email" : null);
+    assert.equal(item.influencer_code, withMail ? "ONLY_CODE" : null);
+    assert.equal(item.influencer_name, null);
+    assert.equal((await fetch(base + "/cases/" + item.id)).status, 404);
+  }
+  console.log("Optional proof and referral privacy checks passed");
   assert.deepEqual(errors, []);
   console.log(
     "Mobile " +

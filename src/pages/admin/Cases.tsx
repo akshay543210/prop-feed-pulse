@@ -209,7 +209,21 @@ function Row({ c, f, admin }: { c: RecordRow; f: Firm; admin: boolean }) {
           {c.payout_date} · {c.market} · {c.plan}
         </p>
         <p>Trader claim · {c.notes}</p>
-        <p>Private purchase details · {c.purchase || "None"}</p>
+        <section className="stack private-info">
+          <small>Private · trader and reviewers only</small>
+          <p>Purchase source · {c.purchase || "Not provided"}</p>
+          {c.influencer_name && <p>Influencer · {c.influencer_name}</p>}
+          {c.influencer_code && <p>Influencer code · {c.influencer_code}</p>}
+          {c.proof_text && (
+            <div>
+              <h3>Email or supporting details</h3>
+              <p className="whitespace-pre-wrap">{c.proof_text}</p>
+            </div>
+          )}
+          {!c.files.length && !c.proof_text && (
+            <p>No supporting proof provided.</p>
+          )}
+        </section>
         {c.stage === "published" && (
           <a className="accent" href={"/cases/" + c.id}>
             Public version {c.revision} ↗
@@ -471,7 +485,7 @@ export default function Cases({ page }: { page: Page }) {
           {["approved", "pending"].includes(p.state) && (
             <>
               <img
-                alt="Payordinals share card"
+                alt="Payout Rejected share card"
                 src={"/card/" + p.case_id + "-" + p.revision + ".png"}
               />
               <Command

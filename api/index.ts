@@ -80,7 +80,7 @@ export function makeHandler(
         );
         check(/^\/api\/[a-z]+$/.test(path) && req.headers["x-pfk"] === "1");
         const raw = await read(req),
-          upload = ["submit", "attach"].includes(key);
+          upload = ["submit", "attach"].includes(key) && raw[0] === 0;
         check(!upload || raw.length >= 4, "Invalid upload", 400);
         const end = upload ? 4 + raw.readUInt32BE(0) : raw.length;
         check(end <= raw.length && end <= 32000, "Invalid fields", 400);
@@ -164,7 +164,7 @@ export function makeHandler(
       if (m.index) res.removeHeader("X-Robots-Tag");
       const html = renderToString(createElement(App, { page }));
       send(
-        `<!doctype html><html lang="en"><head><link rel="icon" href="/payordinals.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(m.title)}</title><meta name="robots" content="${m.index ? "index" : "noindex"}"><meta name="description" content="${escape(m.description)}"><link rel="canonical" href="${m.url}"><meta property="og:title" content="${escape(m.title)}"><meta property="og:description" content="${escape(m.description)}"><meta property="og:url" content="${m.url}"><meta property="og:image" content="${m.image}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/assets/app.css"></head><body><div id="root">${html}</div><script id="page" type="application/json">${JSON.stringify(page).replaceAll("<", "\\u003c")}</script><script type="module" src="/assets/app.js"></script></body></html>`,
+        `<!doctype html><html lang="en"><head><link rel="icon" href="/payout-rejected.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(m.title)}</title><meta name="robots" content="${m.index ? "index" : "noindex"}"><meta name="description" content="${escape(m.description)}"><link rel="canonical" href="${m.url}"><meta property="og:title" content="${escape(m.title)}"><meta property="og:description" content="${escape(m.description)}"><meta property="og:url" content="${m.url}"><meta property="og:image" content="${m.image}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/assets/app.css"></head><body><div id="root">${html}</div><script id="page" type="application/json">${JSON.stringify(page).replaceAll("<", "\\u003c")}</script><script type="module" src="/assets/app.js"></script></body></html>`,
         "text/html; charset=utf-8",
       );
     } catch (e) {
