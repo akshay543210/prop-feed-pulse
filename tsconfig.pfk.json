@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },
-  "include": ["src/main.tsx", "api", "server", "tests"]
+  "include": ["src/main.tsx", "api", "server", "tests", "scripts/preview.ts"]
 }

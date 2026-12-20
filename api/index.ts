@@ -19,7 +19,12 @@ async function read(req: IncomingMessage) {
   }
   return Buffer.concat(chunks);
 }
-export function makeHandler(db?: DB, services?: Services, debug = false) {
+export function makeHandler(
+  db?: DB,
+  services?: Services,
+  debug = false,
+  readOnly = false,
+) {
   return async function handler(req: IncomingMessage, res: ServerResponse) {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -34,6 +39,14 @@ export function makeHandler(db?: DB, services?: Services, debug = false) {
       res.end(body);
     };
     try {
+      if (!db && process.env.VERCEL)
+        check(
+          process.env.PFK_STAGING_ENABLED === "true" &&
+            process.env.VERCEL_ENV === "preview",
+          "Read-only preview",
+          503,
+        );
+      check(!readOnly || req.method === "GET", "Read-only preview", 405);
       db ??= connect();
       services ??= supabase();
       const path = new URL(req.url!, "http://localhost").pathname;
@@ -142,7 +155,7 @@ export function makeHandler(db?: DB, services?: Services, debug = false) {
           return res.end();
         }
       }
-      const page = await load(db.query, path),
+      const page = { ...(await load(db.query, path)), readOnly },
         m = meta(page);
       if (m.index) res.removeHeader("X-Robots-Tag");
       const html = renderToString(createElement(App, { page }));

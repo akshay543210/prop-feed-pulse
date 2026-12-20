@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useDesk, api } from "./transport";
 export function Login() {
-  const { login, notice } = useDesk();
+  const { login, notice, readOnly } = useDesk();
   const [sent, set] = useState(false),
     [email, emailSet] = useState(""),
     [code, codeSet] = useState(""),
     [busy, wait] = useState(false);
+  if (readOnly)
+    return <p>Verification is unavailable in this read-only preview.</p>;
   return (
     <section className="panel stack">
       <h2>Verify your email</h2>

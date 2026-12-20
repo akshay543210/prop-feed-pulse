@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { Session } from "./model";
 export const Desk = createContext<{
   user: Session;
+  readOnly: boolean;
   login: (t: string) => Promise<void>;
   notice: (s: string) => void;
   reload: () => void;

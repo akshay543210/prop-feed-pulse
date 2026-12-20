@@ -36,6 +36,7 @@ export interface Published extends Fields {
   created: string;
 }
 export interface Page {
+  readOnly?: boolean;
   path: string;
   firms: Firm[];
   cases: Published[];

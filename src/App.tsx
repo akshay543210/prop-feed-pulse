@@ -18,9 +18,10 @@ export function App({ page }: { page: Page }) {
     set({ ...info, token });
   }
   useEffect(() => {
+    if (page.readOnly) return;
     const token = sessionStorage.getItem("pfk");
     if (token) login(token).catch(() => sessionStorage.removeItem("pfk"));
-  }, []);
+  }, [page.readOnly]);
   useEffect(() => {
     if (message) {
       const t = setTimeout(() => notice(""), 5000);
@@ -30,7 +31,13 @@ export function App({ page }: { page: Page }) {
   const privatePage = path.startsWith("/admin") || path === "/me";
   return (
     <Desk.Provider
-      value={{ user, login, notice, reload: () => refresh((v) => v + 1) }}
+      value={{
+        readOnly: page.readOnly,
+        user,
+        login,
+        notice,
+        reload: () => refresh((v) => v + 1),
+      }}
     >
       <header>
         <div className="wrap bar">
@@ -75,6 +82,12 @@ export function App({ page }: { page: Page }) {
         </div>
       </header>
       <main className="wrap">
+        {page.readOnly && (
+          <p className="pt-4 text-sm">
+            Read-only preview · Fictional reports. Sign-in and submissions are
+            disabled.
+          </p>
+        )}
         {message && (
           <button role="alert" onClick={() => notice("")} className="toast">
             {message}

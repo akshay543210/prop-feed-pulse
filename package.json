@@ -10,7 +10,8 @@
     "lint": "eslint api server src/pfk src/App.tsx src/main.tsx src/pages/{Denials,SubmitCase}.tsx src/pages/admin/Cases.tsx tests",
     "check": "tsc -p tsconfig.pfk.json",
     "test": "node --import tsx tests/mobile.ts && WIDTH=390 node --import tsx tests/mobile.ts",
-    "demo": "npm run build && node --import tsx tests/demo.ts"
+    "demo": "npm run build && node --import tsx tests/demo.ts",
+    "build:vercel": "npm run build && node --import tsx scripts/preview.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
