@@ -1,0 +1,28 @@
+name: PFK staging checks
+on:
+  push:
+    branches: [pfk-staging]
+permissions:
+  contents: read
+jobs:
+  local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npm run lint && npm run check
+      - name: Start isolated Supabase
+        run: |
+          npx supabase start -x studio,logflare,vector,edge-runtime,realtime,supavisor,postgres-meta,imgproxy > "$RUNNER_TEMP/supabase-start.log"
+      - name: Verify mobile flow with real local Auth, Storage and PostgreSQL
+        env:
+          PFK_LOCAL_SUPABASE: "1"
+          CHROMIUM: /usr/bin/google-chrome
+        run: node --import tsx tests/mobile.ts

@@ -5,7 +5,11 @@ import { fixture } from "./harness.js";
 import { local } from "../server/http.js";
 import { makeHandler } from "../api/index.js";
 import { action } from "../server/actions.js";
-const { pg, db, services, codes, files } = await fixture();
+import { localSupabase, denyDirectAccess } from "./supabase.js";
+const integration = process.env.PFK_LOCAL_SUPABASE === "1";
+const { pg, db, services, codes } = integration
+  ? await localSupabase()
+  : await fixture();
 const server = local(makeHandler(db, services, true));
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = (process.env.SITE_ORIGIN =
@@ -43,7 +47,7 @@ const login = async (email: string) => {
   await label("Email address").fill(email);
   await click("Send code");
   await label("Email code").waitFor();
-  await label("Email code").fill(codes.get(email));
+  await label("Email code").fill(await codes.get(email));
   await click("Verify code");
   await label("Email code").waitFor({ state: "hidden" });
   return p.evaluate(() => sessionStorage.getItem("pfk"));
@@ -105,10 +109,11 @@ try {
   await assert.rejects(call("", "original", { file }));
   const account = async (email: string) => {
     await services.send(email);
-    return services.verify(email, codes.get(email));
+    return services.verify(email, await codes.get(email));
   };
   const other = await account("other@example.test");
   await assert.rejects(call(other, "original", { file }));
+  if (integration) await denyDirectAccess(id, file, other);
   const [anon, second, own] = await Promise.all(
     ["", await services.identify(other), ownerId].map((sub) =>
       db
@@ -282,7 +287,7 @@ try {
       "px review, redaction, publish, correction, previews, social retries and withdrawal passed",
   );
 } catch (e) {
-  console.error((await p.locator("body").innerText()).slice(0, 550));
+  console.error("Mobile fixture failed");
   throw e;
 } finally {
   await browser.close();
