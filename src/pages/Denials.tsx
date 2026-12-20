@@ -29,6 +29,7 @@ import {
   type Published,
   type Firm,
 } from "../pfk/model";
+import { rankFirms, usePublishedFeed } from "../pfk/ranking";
 import { Login, Command } from "../pfk/client";
 import { useDesk, api } from "../pfk/transport";
 function Mark({ firm }: { firm: Firm }) {
@@ -300,7 +301,78 @@ function Terrain() {
     </svg>
   );
 }
-export default function Denials({ page }: { page: Page }) {
+function FirmRanking({ page, stale }: { page: Page; stale: boolean }) {
+  const [market, filter] = useState("All markets");
+  const rows = rankFirms(page.firms, page.cases, market);
+  const total = rows.reduce((sum, row) => sum + row.total, 0);
+  return (
+    <section className="panel ranking" aria-labelledby="rank-heading">
+      <div className="rank-head">
+        <div>
+          <h2 id="rank-heading">Firms with the most denial reports</h2>
+          <p>
+            {total} published {total === 1 ? "case" : "cases"} · All time ·{" "}
+            {page.readOnly
+              ? "Fictional demo"
+              : stale
+                ? "Refresh delayed"
+                : "Checks for updates every 30s"}
+          </p>
+        </div>
+        <select
+          aria-label="Rank firms by market"
+          value={market}
+          onChange={(e) => filter(e.target.value)}
+        >
+          {["All markets", ...markets].map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </div>
+      <div className="rank-grid rank-key">
+        <span>Rank</span>
+        <span>Prop firm</span>
+        <span>Reports</span>
+        {statuses.map((s) => (
+          <span className="rank-extra" key={s}>
+            {s}
+          </span>
+        ))}
+      </div>
+      {rows.map(({ firm, total, counts, rank }) => (
+        <a
+          key={firm.id}
+          href={"/firms/" + firm.id}
+          className="rank-grid rank-line"
+        >
+          <span className="rank-number">#{rank}</span>
+          <span className="rank-firm">
+            <Mark firm={firm} />
+            <strong>{firm.name}</strong>
+          </span>
+          <span className="rank-total">
+            <span className="rank-track">
+              <span style={{ width: (100 * total) / rows[0].total + "%" }} />
+            </span>
+            <b>{total}</b>
+          </span>
+          {counts.map((n, i) => (
+            <span className={"rank-extra s" + i} key={statuses[i]}>
+              {n}
+            </span>
+          ))}
+        </a>
+      ))}
+      {!rows.length && <p>No published cases in this market.</p>}
+      <p className="rank-note">
+        Counts include resolved reports. They don’t measure how often a firm
+        denies payouts.
+      </p>
+    </section>
+  );
+}
+export default function Denials({ page: initial }: { page: Page }) {
+  const { data: page, stale } = usePublishedFeed(initial);
   const { path, firms, cases } = page;
   const [search, edit] = useState(""),
     [status, choose] = useState("All cases"),
@@ -374,6 +446,7 @@ export default function Denials({ page }: { page: Page }) {
           </div>
         </section>
       )}
+      {path === "/" && <FirmRanking page={page} stale={stale} />}
       <div className="layout">
         <div className="stack">
           <div className="row">

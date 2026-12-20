@@ -676,3 +676,136 @@ footer.wrap {
     max-width: 100%;
   }
 }
+.ranking {
+  margin-top: 24px;
+  padding-bottom: 17px;
+}
+.rank-head,
+.rank-firm,
+.rank-total {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rank-head {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.rank-head p,
+.rank-note {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.rank-grid {
+  display: grid;
+  grid-template-columns: 55px minmax(180px, 1.6fr) 1fr 0.6fr 0.85fr 0.65fr;
+  align-items: center;
+  gap: 12px;
+}
+.rank-key {
+  color: #afb2bc;
+  font-size: 14px;
+  font-weight: 650;
+  padding-bottom: 10px;
+}
+.rank-extra {
+  text-align: right;
+}
+.rank-line {
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+  font-size: 16px;
+}
+.rank-line .rank-extra {
+  color: var(--tone);
+  font-weight: 700;
+}
+.rank-number {
+  font:
+    500 15px "IBM Plex Mono",
+    monospace;
+  color: var(--gold);
+}
+.rank-total {
+  justify-content: space-between;
+  font-size: 19px;
+}
+.rank-track {
+  flex: 1;
+  background: #303033;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rank-track span {
+  display: block;
+  background: linear-gradient(90deg, #ad7633, var(--gold));
+  height: 6px;
+}
+.rank-note {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.rank-firm .mark {
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+}
+.rank-firm .mark svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 760px) {
+  .rank-extra {
+    display: none;
+  }
+  .rank-grid {
+    grid-template-columns: 39px 1fr minmax(60px, 22%);
+    gap: 6px;
+  }
+  .rank-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .rank-head select {
+    min-height: 40px;
+    padding: 7px 12px;
+  }
+  .rank-line {
+    font-size: 14px;
+    padding: 11px 0;
+  }
+  .rank-firm,
+  .rank-total {
+    gap: 7px;
+  }
+  .rank-firm .mark {
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+  }
+  .rank-firm .mark svg {
+    width: 17px;
+    height: 17px;
+  }
+  .rank-number,
+  .rank-key {
+    font-size: 13px;
+  }
+  .rank-key span:last-of-type,
+  .rank-key span:nth-child(3) {
+    text-align: right;
+  }
+  .ranking {
+    margin-top: 16px;
+  }
+  .rank-head h2 {
+    font-size: 21px;
+  }
+  nav a {
+    font-size: 14px;
+  }
+  nav a svg {
+    display: none;
+  }
+}

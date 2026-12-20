@@ -118,6 +118,10 @@ export function makeHandler(
           await card(db.query, id.replace(/\.png$/, "")),
           "image/png",
         );
+      if (path === "/published.json") {
+        const { cases, firms } = await load(db.query, "/");
+        return send(JSON.stringify({ cases, firms }), "application/json");
+      }
       if (path === "/sitemap.xml") {
         const page = await load(db.query, "/");
         const links = [

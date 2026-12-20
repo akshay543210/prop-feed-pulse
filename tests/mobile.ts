@@ -60,6 +60,24 @@ try {
   await p.setViewportSize({ width: 1320, height: 1050 });
   await p.screenshot({ path: "/tmp/pfk-wide.png" });
   await p.setViewportSize({ width, height: 844 });
+  assert.deepEqual(await p.locator(".rank-number").allTextContents(), [
+    "#1",
+    "#1",
+    "#1",
+    "#4",
+  ]);
+  assert.deepEqual(await p.locator(".rank-total b").allTextContents(), [
+    "2",
+    "2",
+    "2",
+    "1",
+  ]);
+  await label("Rank firms by market").selectOption("CME Futures");
+  assert.deepEqual(await p.locator(".rank-firm strong").allTextContents(), [
+    "Vertex Harbor",
+  ]);
+  await p.locator(".rank-line").first().click();
+  await p.waitForURL("**/firms/a0000000-0000-4000-8000-000000000002");
   await go("/firms");
   await go("/firms/a0000000-0000-4000-8000-000000000001");
   assert(
@@ -164,6 +182,12 @@ try {
   await label("I checked").check();
   await click("Publish case");
   await p.getByText(/2111 USD · published/).waitFor();
+  await go("/");
+  assert.equal(await p.locator(".rank-total b").first().textContent(), "3");
+  assert.equal(
+    await p.locator(".rank-firm strong").first().textContent(),
+    "Aurex Peak",
+  );
   const url = "/cases/" + id;
   await go(url);
   const html = await (await fetch(base + url)).text();
@@ -251,7 +275,18 @@ try {
     discussion.includes("Approved firm reply") &&
       !discussion.includes("PRIVATE_UNREVIEWED"),
   );
+  await go("/");
   await call(owner, "consent", { id, posting: false, social: false });
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.waitForFunction(
+    () => document.querySelector(".rank-total b")?.textContent === "2",
+  );
+  const snapshot = await (await fetch(base + "/published.json")).text();
+  assert(
+    !snapshot.includes(id) &&
+      !snapshot.includes("SECRET_COUPON") &&
+      !snapshot.includes(file),
+  );
   assert.equal((await fetch(base + url)).status, 404);
   await call(owner, "consent", { id, posting: true, social: false });
   const fields = {

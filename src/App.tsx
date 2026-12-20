@@ -1,6 +1,13 @@
 import React from "react";
 import { useEffect, useState } from "react";
-import { Plus, UserRound, Newspaper, Landmark, Settings2 } from "lucide-react";
+import {
+  House,
+  Plus,
+  UserRound,
+  Newspaper,
+  Landmark,
+  Settings2,
+} from "lucide-react";
 import { Login } from "./pfk/client";
 import { Desk, api } from "./pfk/transport";
 import type { Page, Session } from "./pfk/model";
@@ -46,13 +53,17 @@ export function App({ page }: { page: Page }) {
             <b>Payout Cases</b>
           </a>
           <nav>
+            <a href="/" className={path === "/" ? "active" : ""}>
+              <House />
+              Home
+            </a>
             <a
+              href="/denials"
               className={
-                ["/", "/denials"].includes(path) || path.startsWith("/cases")
+                path === "/denials" || path.startsWith("/cases/")
                   ? "active"
                   : ""
               }
-              href="/"
             >
               <Newspaper />
               Case feed
