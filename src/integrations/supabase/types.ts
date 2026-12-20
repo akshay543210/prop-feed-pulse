@@ -110,6 +110,9 @@ export type Database = {
       }
       firms: {
         Row: {
+          demo: boolean
+          source: string | null
+          effective: string | null
           approvals_count: number
           created_at: string
           denials_count: number
@@ -121,6 +124,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          demo?: boolean
+          source?: string | null
+          effective?: string | null
           approvals_count?: number
           created_at?: string
           denials_count?: number
@@ -131,6 +137,9 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          demo?: boolean
+          source?: string | null
+          effective?: string | null
           approvals_count?: number
           created_at?: string
           denials_count?: number
@@ -144,6 +153,17 @@ export type Database = {
       }
       payout_cases: {
         Row: {
+          market: string | null
+          plan: string | null
+          currency: string | null
+          alias: string | null
+          purchase: string | null
+          request: string | null
+          merged_into: string | null
+          stage: string
+          posting: boolean
+          social: boolean
+          revision: number
           amount: number | null
           created_at: string
           firm_id: string
@@ -161,6 +181,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          market?: string | null
+          plan?: string | null
+          currency?: string | null
+          alias?: string | null
+          purchase?: string | null
+          request?: string | null
+          merged_into?: string | null
+          stage?: string
+          posting?: boolean
+          social?: boolean
+          revision?: number
           amount?: number | null
           created_at?: string
           firm_id: string
@@ -177,6 +208,17 @@ export type Database = {
           verification_status?: Database["public"]["Enums"]["case_verification_status"]
         }
         Update: {
+          market?: string | null
+          plan?: string | null
+          currency?: string | null
+          alias?: string | null
+          purchase?: string | null
+          request?: string | null
+          merged_into?: string | null
+          stage?: string
+          posting?: boolean
+          social?: boolean
+          revision?: number
           amount?: number | null
           created_at?: string
           firm_id?: string
@@ -254,6 +296,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      pfk_reader: { Args: { cid: string }; Returns: boolean }
       compute_case_verification: {
         Args: {
           _flags: number

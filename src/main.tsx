@@ -1,10 +1,7 @@
-import { createRoot } from "react-dom/client";
-import { HelmetProvider } from "react-helmet-async";
-import App from "./App.tsx";
-import "./index.css";
-
-createRoot(document.getElementById("root")!).render(
-  <HelmetProvider>
-    <App />
-  </HelmetProvider>
+import { hydrateRoot } from "react-dom/client";
+import { App } from "./App";
+import "./pfk/style.css";
+hydrateRoot(
+  document.getElementById("root")!,
+  <App page={JSON.parse(document.getElementById("page")!.textContent!)} />,
 );

@@ -1,65 +1,124 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import Approvals from "./pages/Approvals";
+import React from "react";
+import { useEffect, useState } from "react";
+import { Plus, UserRound, Newspaper, Landmark, Settings2 } from "lucide-react";
+import { Login } from "./pfk/client";
+import { Desk, api } from "./pfk/transport";
+import type { Page, Session } from "./pfk/model";
 import Denials from "./pages/Denials";
-import Firms from "./pages/Firms";
-import FirmDetail from "./pages/FirmDetail";
 import SubmitCase from "./pages/SubmitCase";
-import Auth from "./pages/Auth";
-import UserProfile from "./pages/UserProfile";
-import Leaderboard from "./pages/Leaderboard";
-import Notifications from "./pages/Notifications";
-import NotFound from "./pages/NotFound";
-import AdminLogin from "./pages/admin/Login";
-import AdminDashboard from "./pages/admin/Dashboard";
-import AdminFirms from "./pages/admin/Firms";
-import AdminCases from "./pages/admin/Cases";
-import AdminUsers from "./pages/admin/Users";
-import AdminAnalytics from "./pages/admin/Analytics";
-import AdminLogs from "./pages/admin/Logs";
-import AdminSettings from "./pages/admin/Settings";
-import { ProtectedRoute } from "./components/admin/ProtectedRoute";
-
-const queryClient = new QueryClient();
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/approvals" element={<Approvals />} />
-          <Route path="/denials" element={<Denials />} />
-          <Route path="/firms" element={<Firms />} />
-          <Route path="/firms/:id" element={<FirmDetail />} />
-          <Route path="/leaderboard" element={<Leaderboard />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/users/:username" element={<UserProfile />} />
-          <Route path="/me" element={<UserProfile self />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/submit" element={<ProtectedRoute requireAuth><SubmitCase /></ProtectedRoute>} />
-          
-          {/* Admin Routes */}
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-          <Route path="/admin/firms" element={<ProtectedRoute><AdminFirms /></ProtectedRoute>} />
-          <Route path="/admin/cases" element={<ProtectedRoute><AdminCases /></ProtectedRoute>} />
-          <Route path="/admin/users" element={<ProtectedRoute><AdminUsers /></ProtectedRoute>} />
-          <Route path="/admin/analytics" element={<ProtectedRoute><AdminAnalytics /></ProtectedRoute>} />
-          <Route path="/admin/logs" element={<ProtectedRoute><AdminLogs /></ProtectedRoute>} />
-          <Route path="/admin/settings" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
-          
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
-
-export default App;
+import Cases from "./pages/admin/Cases";
+export function App({ page }: { page: Page }) {
+  const { path } = page;
+  const [user, set] = useState<Session>(null),
+    [message, notice] = useState(""),
+    [version, refresh] = useState(0);
+  async function login(token: string) {
+    const info = await api("session", {}, undefined, token);
+    sessionStorage.setItem("pfk", token);
+    set({ ...info, token });
+  }
+  useEffect(() => {
+    const token = sessionStorage.getItem("pfk");
+    if (token) login(token).catch(() => sessionStorage.removeItem("pfk"));
+  }, []);
+  useEffect(() => {
+    if (message) {
+      const t = setTimeout(() => notice(""), 5000);
+      return () => clearTimeout(t);
+    }
+  }, [message]);
+  const privatePage = path.startsWith("/admin") || path === "/me";
+  return (
+    <Desk.Provider
+      value={{ user, login, notice, reload: () => refresh((v) => v + 1) }}
+    >
+      <header>
+        <div className="wrap bar">
+          <a className="brand" href="/">
+            <i>PFK</i>
+            <b>Payout Cases</b>
+          </a>
+          <nav>
+            <a
+              className={
+                ["/", "/denials"].includes(path) || path.startsWith("/cases")
+                  ? "active"
+                  : ""
+              }
+              href="/"
+            >
+              <Newspaper />
+              Case feed
+            </a>
+            <a
+              className={path.startsWith("/firms") ? "active" : ""}
+              href="/firms"
+            >
+              <Landmark />
+              Firms
+            </a>
+            <a href="/me" className={path === "/me" ? "active" : ""}>
+              <UserRound />
+              My cases
+            </a>
+            {user?.reviewer && (
+              <a href="/admin/cases">
+                <Settings2 />
+                Review
+              </a>
+            )}
+          </nav>
+          <a href="/submit" className="gold btn">
+            <Plus />
+            Report a denial
+          </a>
+        </div>
+      </header>
+      <main className="wrap">
+        {message && (
+          <button role="alert" onClick={() => notice("")} className="toast">
+            {message}
+          </button>
+        )}
+        {path === "/submit" ? (
+          <SubmitCase firms={page.firms} />
+        ) : privatePage ? (
+          <div className="narrow stack">
+            <div className="row">
+              <h1>
+                {path === "/me"
+                  ? "My cases"
+                  : path === "/admin/cases"
+                    ? "Review queue"
+                    : "Social drafts"}
+              </h1>
+              {user && (
+                <button
+                  onClick={() => {
+                    sessionStorage.clear();
+                    location.assign("/");
+                  }}
+                >
+                  Sign out
+                </button>
+              )}
+            </div>
+            {!user ? (
+              <Login />
+            ) : path !== "/me" && !user.reviewer ? (
+              <p>Reviewer access required.</p>
+            ) : (
+              <Cases page={page} key={version} />
+            )}
+          </div>
+        ) : (
+          <Denials page={page} />
+        )}
+      </main>
+      <footer className="wrap">
+        PFK Payout Cases · Fictional staging edition. Reports reflect individual
+        experiences. No firm-wide rates can be inferred.
+      </footer>
+    </Desk.Provider>
+  );
+}

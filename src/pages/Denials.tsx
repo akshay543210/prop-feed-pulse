@@ -1,221 +1,466 @@
-import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import Navbar from "@/components/Navbar";
-import Seo from "@/components/Seo";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import FilterChips from "@/components/FilterChips";
+import React from "react";
+import { useState } from "react";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { XCircle, Calendar, DollarSign, LayoutGrid, List, Twitter } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
-import { motion, AnimatePresence } from "framer-motion";
-import CaseStatusBadge from "@/components/CaseStatusBadge";
-import CaseVoteButtons from "@/components/CaseVoteButtons";
-import SubmitterBadge from "@/components/SubmitterBadge";
-import { useSubmitters } from "@/hooks/useSubmitters";
-import ProofViewer from "@/components/ProofViewer";
-
-const Denials = () => {
-  const { toast } = useToast();
-  const [cases, setCases] = useState<any[]>([]);
-  const [view, setView] = useState<"table" | "card">("table");
-  const [statusFilter, setStatusFilter] = useState("all");
-
-  useEffect(() => {
-    fetchDenials();
-    const channel = supabase
-      .channel('denials-feed')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'payout_cases', filter: 'status=eq.denied' }, () => {
-        fetchDenials();
-        toast({ title: "New Denial Added", description: "A new payout denial has been submitted", variant: "destructive" });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, []);
-
-  const fetchDenials = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('payout_cases')
-        .select(`*, firms (name, logo_url)`)
-        .eq('status', 'denied')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      setCases(data || []);
-    } catch (error: any) {
-      toast({ title: "Error fetching denials", description: error.message, variant: "destructive" });
-    }
-  };
-
-  const submitters = useSubmitters(cases.map((c) => c.user_id));
-
-  const visibleCases = useMemo(() => {
-    const filtered = cases.filter((c) => {
-      if (statusFilter === "all" || statusFilter === "top") return true;
-      return c.verification_status === statusFilter;
-    });
-    if (statusFilter === "top") {
-      return [...filtered].sort(
-        (a, b) =>
-          ((b.upvotes_count || 0) - (b.flags_count || 0)) -
-          ((a.upvotes_count || 0) - (a.flags_count || 0))
-      );
-    }
-    // Disputed cases sink to the bottom of the default order.
-    return [...filtered].sort((a, b) => {
-      const aDisputed = a.verification_status === "disputed" ? 1 : 0;
-      const bDisputed = b.verification_status === "disputed" ? 1 : 0;
-      if (aDisputed !== bDisputed) return aDisputed - bDisputed;
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-  }, [cases, statusFilter]);
-
+  Activity,
+  ArrowUpRight,
+  ArrowRight,
+  CheckCircle2,
+  CircleDashed,
+  MessageSquareText,
+  Layers,
+  Mountain,
+  Orbit,
+  Send,
+  Search,
+  Share2,
+  ThumbsUp,
+  MessagesSquare,
+  ShieldCheck,
+  Flag,
+  Copy,
+  BookOpen,
+} from "lucide-react";
+import {
+  statuses,
+  markets,
+  day,
+  money,
+  type Page,
+  type Published,
+  type Firm,
+} from "../pfk/model";
+import { Login, Command } from "../pfk/client";
+import { useDesk, api } from "../pfk/transport";
+function Mark({ firm }: { firm: Firm }) {
+  const n = Number(firm.id.slice(-1)),
+    Icon = [Mountain, Mountain, Layers, Orbit, Send][n] || Mountain;
   return (
-    <div className="min-h-screen bg-background">
-      <Seo
-        title="Denied Prop Firm Payouts | Payout Cases"
-        description="See a real-time feed of denied payout cases across proprietary trading firms, including reported reasons and firm details."
-        path="/denials"
-      />
-      <Navbar />
-      <div className="border-b border-border bg-card pt-24">
-       <div className="container mx-auto px-4 py-12">
-        <p className="editorial-kicker">Payout intelligence database</p>
-        <div className="flex items-end justify-between mt-3 gap-4 flex-wrap">
-          <div>
-            <h1 className="text-4xl font-extrabold mb-3 flex items-center sm:text-5xl">
-              <XCircle className="w-10 h-10 mr-3" /> Denied Payouts
-            </h1>
-            <p className="text-muted-foreground">Real-time feed of denied payout cases across all firms</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex gap-1 border border-border rounded-lg p-1">
-              <Button variant={view === "table" ? "default" : "ghost"} size="icon" aria-label="Switch to table view" aria-pressed={view === "table"} onClick={() => setView("table")} className="h-8 w-8"><List className="h-4 w-4" /></Button>
-              <Button variant={view === "card" ? "default" : "ghost"} size="icon" aria-label="Switch to card view" aria-pressed={view === "card"} onClick={() => setView("card")} className="h-8 w-8"><LayoutGrid className="h-4 w-4" /></Button>
-            </div>
-          </div>
-        </div></div></div>
-      <div className="container mx-auto px-4 py-10">
-
-        <FilterChips
-          label="Filter denied cases"
-          value={statusFilter}
-          onChange={setStatusFilter}
-          options={[
-            { value: "all", label: "All statuses" },
-            { value: "verified", label: "Verified only" },
-            { value: "disputed", label: "Disputed" },
-            { value: "top", label: "Most upvoted" },
-          ]}
-        />
-
-        <AnimatePresence mode="wait">
-          {view === "table" ? (
-            <motion.div key="table" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <div className="rounded-lg border border-border bg-card overflow-x-auto shadow-sm">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="text-muted-foreground">Firm</TableHead>
-                      <TableHead className="text-muted-foreground text-right">Amount</TableHead>
-                      <TableHead className="text-muted-foreground">Payout Date</TableHead>
-                      <TableHead className="text-muted-foreground">Status</TableHead>
-                      <TableHead className="text-muted-foreground">Votes</TableHead>
-                      <TableHead className="text-muted-foreground">Submitter</TableHead>
-                      <TableHead className="text-muted-foreground text-center">Twitter</TableHead>
-                      <TableHead className="text-muted-foreground">Screenshot</TableHead>
-                      <TableHead className="text-muted-foreground">Notes</TableHead>
-                      <TableHead className="text-muted-foreground">Submitted</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visibleCases.map((c) => (
-                      <TableRow key={c.id} className={`border-border hover:bg-secondary/30 transition-colors border-l-2 ${c.verification_status === 'disputed' ? 'border-l-destructive opacity-80' : 'border-l-destructive/50'}`}>
-                        <TableCell className="font-semibold">{c.firms?.name}</TableCell>
-                        <TableCell className="text-right font-medium">{c.amount ? `$${parseFloat(c.amount).toLocaleString()}` : "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{c.payout_date ? format(new Date(c.payout_date), 'MMM dd, yyyy') : "—"}</TableCell>
-                        <TableCell><CaseStatusBadge status={c.verification_status} /></TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">{(c.upvotes_count || 0) - (c.flags_count || 0)}</span>
-                            <CaseVoteButtons caseId={c.id} ownerId={c.user_id} upvotes={c.upvotes_count || 0} flags={c.flags_count || 0} onVoted={fetchDenials} compact />
-                          </div>
-                        </TableCell>
-                        <TableCell><SubmitterBadge submitter={c.user_id ? submitters[c.user_id] : undefined} /></TableCell>
-                        <TableCell className="text-center">
-                          {c.twitter_link ? (
-                            <a href={c.twitter_link} target="_blank" rel="noopener noreferrer" aria-label="View this payout case on Twitter/X" className="inline-flex text-primary hover:text-primary/80"><Twitter className="h-4 w-4" /></a>
-                          ) : "—"}
-                        </TableCell>
-                        <TableCell>
-                           {c.screenshot_url ? <ProofViewer src={c.screenshot_url} firm={c.firms?.name || "Firm"} amount={c.amount} caseId={c.id} /> : "—"}
-                        </TableCell>
-                        <TableCell className="max-w-[200px] truncate text-sm text-muted-foreground">{c.notes || "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{format(new Date(c.created_at), 'MMM dd, yyyy')}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div key="card" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {visibleCases.map((payoutCase) => (
-                  <Card key={payoutCase.id} className={`group p-6 transition-smooth hover:-translate-y-1 hover:shadow-lg ${payoutCase.verification_status === 'disputed' ? 'border-destructive/50' : ''}`}>
-                    <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="text-xl font-bold mb-1">{payoutCase.firms?.name}</h3>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className="bg-destructive/20 text-destructive">Denied</Badge>
-                          <CaseStatusBadge status={payoutCase.verification_status} />
-                        </div>
-                      </div>
-                      <XCircle className="w-6 h-6 text-destructive" />
-                    </div>
-                    {payoutCase.amount && (
-                      <div className="flex items-center mb-2">
-                        <DollarSign className="w-4 h-4 mr-2 text-muted-foreground" />
-                        <span className="text-lg font-semibold">${parseFloat(payoutCase.amount).toLocaleString()}</span>
-                      </div>
-                    )}
-                    {payoutCase.payout_date && (
-                      <div className="flex items-center mb-4">
-                        <Calendar className="w-4 h-4 mr-2 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">{format(new Date(payoutCase.payout_date), 'MMM dd, yyyy')}</span>
-                      </div>
-                    )}
-                    {payoutCase.twitter_link && (
-                      <a href={payoutCase.twitter_link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary text-sm mb-4 hover:underline">
-                        <Twitter className="w-4 h-4" /> View on Twitter/X
-                      </a>
-                    )}
-                    {payoutCase.screenshot_url && <><img src={payoutCase.screenshot_url} alt="Payout proof" className="proof-image w-full h-40 object-cover rounded-md mb-3" /><ProofViewer src={payoutCase.screenshot_url} firm={payoutCase.firms?.name || "Firm"} amount={payoutCase.amount} caseId={payoutCase.id} /></>}
-                    {payoutCase.notes && <p className="text-sm text-muted-foreground line-clamp-3">{payoutCase.notes}</p>}
-                    <div className="mt-4 pt-4 border-t border-border flex items-center justify-between gap-2">
-                      <SubmitterBadge submitter={payoutCase.user_id ? submitters[payoutCase.user_id] : undefined} />
-                      <CaseVoteButtons caseId={payoutCase.id} ownerId={payoutCase.user_id} upvotes={payoutCase.upvotes_count || 0} flags={payoutCase.flags_count || 0} onVoted={fetchDenials} compact />
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {visibleCases.length === 0 && (
-          <div className="text-center py-12">
-            <XCircle className="w-16 h-16 mx-auto mb-4 text-muted" />
-            <p className="text-muted-foreground">No denied payouts yet</p>
-          </div>
+    <span className={"mark m" + n}>
+      <Icon />
+    </span>
+  );
+}
+function FirmLink({ firm }: { firm: Firm }) {
+  return (
+    <a href={"/firms/" + firm.id} className="flex items-center gap-3">
+      <Mark firm={firm} />
+      <strong>{firm.name}</strong>
+    </a>
+  );
+}
+function Status({ value }: { value: string }) {
+  const n = statuses.indexOf(value as (typeof statuses)[number]),
+    Icon = [CircleDashed, MessageSquareText, CheckCircle2][n];
+  return (
+    <span className={"status s" + n}>
+      <Icon />
+      {value}
+    </span>
+  );
+}
+function Share({ id }: { id: string }) {
+  const { notice } = useDesk();
+  const url = () => location.origin + "/cases/" + id;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url());
+      notice("Link copied");
+    } catch {
+      prompt("Copy case link", url());
+    }
+  }
+  return (
+    <>
+      <button
+        className="bare"
+        aria-label="Share case"
+        onClick={async () => {
+          if (navigator.share) {
+            try {
+              await navigator.share({ url: url() });
+            } catch {
+              return;
+            }
+          } else await copy();
+        }}
+      >
+        <Share2 />
+        Share
+      </button>
+      <button className="bare" aria-label="Copy link" onClick={copy}>
+        <Copy />
+      </button>
+    </>
+  );
+}
+function Card({
+  c,
+  f,
+  detail = false,
+}: {
+  c: Published;
+  f: Firm;
+  detail?: boolean;
+}) {
+  const link = "/cases/" + c.id;
+  const { user, notice } = useDesk();
+  return (
+    <article className="panel case">
+      <div className="row">
+        <FirmLink firm={f} />
+        <Status value={c.status} />
+      </div>
+      <div className="facts">
+        <section>
+          <small>Requested payout</small>
+          <h2>{money(c)}</h2>
+        </section>
+        <section>
+          <small>Market</small>
+          <strong>{c.market}</strong>
+        </section>
+        <section>
+          <small>Denial date</small>
+          <strong>{day(c.date)}</strong>
+        </section>
+      </div>
+      {detail && (
+        <p>
+          {c.plan} · {c.alias || "Anonymous trader"}
+        </p>
+      )}
+      <small>Trader claim</small>
+      <p className={detail ? "" : "clamp"}>{c.claim}</p>
+      <div className="row">
+        <span className="finding">
+          <ShieldCheck />
+          Finding · {c.finding}
+        </span>
+        <small>Demo</small>
+      </div>
+      <div className="actions">
+        <button
+          className="bare"
+          aria-label="React"
+          onClick={async () => {
+            if (!user) return location.assign(link + "#discussion");
+            try {
+              await api("vote", { id: c.id });
+              location.reload();
+            } catch (e) {
+              notice(e.message);
+            }
+          }}
+        >
+          <ThumbsUp />
+          {c.votes}
+        </button>
+        <a href={link + "#discussion"} aria-label="Replies">
+          <MessagesSquare />
+          {c.replies}
+        </a>
+        <Share id={c.id} />
+        {!detail && (
+          <a className="accent ml-auto" href={link}>
+            View case <ArrowRight />
+          </a>
         )}
       </div>
+    </article>
+  );
+}
+function Detail({ page, c, f }: { page: Page; c: Published; f: Firm }) {
+  const { user, notice } = useDesk(),
+    [kind, set] = useState("reply"),
+    [body, edit] = useState("");
+  return (
+    <div className="narrow stack">
+      <a className="accent" href="/">
+        ← Case feed
+      </a>
+      <small>
+        Demo · Case {c.id.slice(-6)} · v{c.revision}
+      </small>
+      <h1>{f.name} payout denial</h1>
+      <Card c={c} f={f} detail />
+      {c.photo && (
+        <section className="panel">
+          <h2>Redacted evidence</h2>
+          <img
+            alt="Manually redacted screenshot"
+            src={"/photo/" + c.id + "/" + c.revision}
+          />
+        </section>
+      )}
+      <section className="panel stack">
+        <h2>Rule reference</h2>
+        {c.rule ? (
+          <a className="accent" href={c.rule} rel="noreferrer">
+            {c.rule} ↗
+          </a>
+        ) : (
+          <p>No source supplied</p>
+        )}
+        <p>{c.effective || "Version unknown"}</p>
+        <a href={"/firms/" + f.id}>View firm rules and outcomes →</a>
+      </section>
+      <section className="panel stack">
+        <h2>Verified firm statements</h2>
+        {!page.messages.some((m) => m.kind === "firm") && (
+          <p>No statement published.</p>
+        )}
+        {page.messages
+          .filter((m) => m.kind === "firm")
+          .map((m, i) => (
+            <p key={i}>
+              {day(m.created)} · {m.approved_text}
+            </p>
+          ))}
+      </section>
+      <section className="panel stack">
+        <h2>Timeline & corrections</h2>
+        <p>{day(c.date)} · Reported denial</p>
+        {page.history.map((v, i) => (
+          <p key={i}>
+            {day(v.created)} ·{" "}
+            {v.correction ? "Correction · " + v.correction : "First published"}
+          </p>
+        ))}
+      </section>
+      <section className="panel stack" id="discussion">
+        <h2>Discussion</h2>
+        {page.messages
+          .filter((m) => m.kind === "reply")
+          .map((m, i) => (
+            <p key={i}>
+              {day(m.created)} · {m.approved_text}
+            </p>
+          ))}
+        <label>
+          <Flag /> Reply, report or request a correction
+          <select value={kind} onChange={(e) => set(e.target.value)}>
+            <option value="reply">Moderated reply</option>
+            <option value="report">Report this case</option>
+            <option value="correction">Request correction</option>
+            {user?.firms.includes(f.id) && (
+              <option value="firm">Official firm statement</option>
+            )}
+          </select>
+        </label>
+        <textarea
+          placeholder="Keep identifying information out of your message"
+          value={body}
+          onChange={(e) => edit(e.target.value)}
+        />
+        {user ? (
+          <Command
+            label="Send for review"
+            run={async () => {
+              await api("message", { id: c.id, kind, body });
+              edit("");
+              notice("Sent for review");
+            }}
+          />
+        ) : (
+          <Login />
+        )}
+      </section>
     </div>
   );
-};
-
-export default Denials;
+}
+function Terrain() {
+  return (
+    <svg viewBox="0 0 640 196" className="terrain" aria-hidden="true">
+      <defs>
+        <linearGradient id="ink">
+          <stop stopColor="#dda542" stopOpacity="0" />
+          <stop offset=".58" stopColor="#f6c663" />
+          <stop offset="1" stopColor="#b28036" stopOpacity=".15" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 42 }, (_, i) => (
+        <path
+          key={i}
+          fill="none"
+          stroke="url(#ink)"
+          strokeWidth=".85"
+          opacity={1 - i / 48}
+          d={`M0 ${118 + i * 2} C130 ${100 + i * 3} 154 ${23 + i * 2} 250 ${101 + i * 1.9} S385 ${-76 + i * 5} 492 ${62 + i * 3} Q555 ${142 + i} 660 ${42 + i * 2}`}
+        />
+      ))}
+      {[130, 270, 428, 554].map((x) => (
+        <path
+          key={x}
+          stroke="#f4c363"
+          opacity=".38"
+          strokeDasharray="2 6"
+          d={`M${x} 12V181`}
+        />
+      ))}
+    </svg>
+  );
+}
+export default function Denials({ page }: { page: Page }) {
+  const { path, firms, cases } = page;
+  const [search, edit] = useState(""),
+    [status, choose] = useState("All cases"),
+    [market, filter] = useState("All markets"),
+    [count, more] = useState(6);
+  const firm = (c: Published) => firms.find((f) => f.id === c.firm_id)!;
+  const selected = firms.find((f) => path === "/firms/" + f.id);
+  const match = (s: string) => s.toLowerCase().includes(search.toLowerCase());
+  if (path.startsWith("/cases/"))
+    return <Detail page={page} c={cases[0]} f={firm(cases[0])} />;
+  const searchBox = (
+    <div className="search">
+      <Search />
+      <input
+        aria-label="Search firms"
+        placeholder="Search firms…"
+        value={search}
+        onChange={(e) => edit(e.target.value)}
+      />
+    </div>
+  );
+  if (path === "/firms")
+    return (
+      <div className="narrow stack">
+        <small>Demo directory</small>
+        <h1>Firms</h1>
+        {searchBox}
+        {firms
+          .filter((f) => match(f.name))
+          .map((f) => (
+            <section className="panel stack" key={f.id}>
+              <FirmLink firm={f} />
+              <p>{f.description}</p>
+              <a className="accent" href={"/firms/" + f.id}>
+                View outcomes ↗
+              </a>
+            </section>
+          ))}
+      </div>
+    );
+  const visible = cases.filter(
+    (c) =>
+      (market === "All markets" || market === c.market) &&
+      (status === "All cases" || c.status === status) &&
+      match(firm(c).name),
+  );
+  return (
+    <>
+      {selected ? (
+        <section className="panel stack mt-8">
+          <small>Fictional firm · demo</small>
+          <h1>{selected.name}</h1>
+          <h2>Payout rules</h2>
+          <p>{selected.description}</p>
+          <a className="accent" href={selected.source}>
+            Demo rulebook · Effective {day(selected.effective)} ↗
+          </a>
+          <h2>Published outcomes</h2>
+        </section>
+      ) : (
+        <section className="hero">
+          <Terrain />
+          <div>
+            <small>
+              <span className="dot" /> PFK NEWSROOM <em>/</em> DEMO EDITION
+            </small>
+            <h1>
+              Payout denial tracker<span>.</span>
+            </h1>
+            <p>Follow trader reports, firm replies and case outcomes.</p>
+          </div>
+        </section>
+      )}
+      <div className="layout">
+        <div className="stack">
+          <div className="row">
+            <h2 className="flex items-center gap-2">
+              <Activity className="accent" />
+              Case feed
+            </h2>
+            <select
+              aria-label="Filter market"
+              value={market}
+              onChange={(e) => filter(e.target.value)}
+            >
+              {["All markets", ...markets].map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+          {!selected && searchBox}
+          <div className="tabs">
+            {["All cases", ...statuses].map((s) => (
+              <button
+                key={s}
+                className={s === status ? "chosen" : ""}
+                onClick={() => choose(s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          {visible.slice(0, count).map((c) => (
+            <Card key={c.id} c={c} f={firm(c)} />
+          ))}
+          {!visible.length && <p>No cases match these filters.</p>}
+          {visible.length > count && (
+            <button onClick={() => more(count + 6)}>Load more cases</button>
+          )}
+        </div>
+        <aside className="stack">
+          <section className="panel stack">
+            <div className="row">
+              <h3>Case overview</h3>
+              <small>DEMO</small>
+            </div>
+            <div className="overview">
+              <b>{cases.length}</b> published cases
+            </div>
+            <div className="meter">
+              {statuses.map((s, i) => (
+                <span
+                  key={s}
+                  className={"s" + i}
+                  style={{ flex: cases.filter((c) => c.status === s).length }}
+                />
+              ))}
+            </div>
+            {statuses.map((s, i) => (
+              <div key={s} className="row">
+                <Status value={s} />
+                <b>{cases.filter((c) => c.status === s).length}</b>
+              </div>
+            ))}
+          </section>
+          <section className="panel stack">
+            <div className="row">
+              <h3>Firm directory</h3>
+              <a className="accent" href="/firms">
+                View all ↗
+              </a>
+            </div>
+            {firms.map((f) => (
+              <div key={f.id} className="row">
+                <FirmLink firm={f} />
+                <ArrowUpRight />
+              </div>
+            ))}
+          </section>
+          <section className="panel stack">
+            <BookOpen className="accent" />
+            <h3>How cases are reviewed</h3>
+            <p>
+              Moderators check evidence, redact personal details and record
+              corrections. A published claim is one trader’s account. All firms
+              here are fictional.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}

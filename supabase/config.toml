@@ -1,1 +1,10 @@
-project_id = "gnnbxgjyfldeumrofzll"
+project_id = "pfk-staging"
+[auth.email]
+enable_confirmations = true
+max_frequency = "1s"
+[auth.email.template.confirmation]
+subject = "PFK sign-in code"
+content_path = "./supabase/code.html"
+[auth.email.template.magic_link]
+subject = "PFK sign-in code"
+content_path = "./supabase/code.html"
