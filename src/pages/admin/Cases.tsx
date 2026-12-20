@@ -471,7 +471,7 @@ export default function Cases({ page }: { page: Page }) {
           {["approved", "pending"].includes(p.state) && (
             <>
               <img
-                alt="PFK share card"
+                alt="Payordinals share card"
                 src={"/card/" + p.case_id + "-" + p.revision + ".png"}
               />
               <Command

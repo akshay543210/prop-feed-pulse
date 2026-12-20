@@ -421,5 +421,5 @@ export async function action(
   }
 }
 function captionFor(name: string, f: Fields, id: string) {
-  return `DEMO · PFK Payout Cases — ${name}: ${money(f)} requested. ${f.status} · ${f.finding}. ${process.env.SITE_ORIGIN}/cases/${id}`;
+  return `DEMO · Payordinals — ${name}: ${money(f)} requested. ${f.status} · ${f.finding}. ${process.env.SITE_ORIGIN}/cases/${id}`;
 }

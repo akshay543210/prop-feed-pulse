@@ -1,3 +1,4 @@
+import { Masthead, OutcomeChart } from "../pfk/Visuals";
 import React from "react";
 import { useState } from "react";
 import {
@@ -269,38 +270,6 @@ function Detail({ page, c, f }: { page: Page; c: Published; f: Firm }) {
     </div>
   );
 }
-function Terrain() {
-  return (
-    <svg viewBox="0 0 640 196" className="terrain" aria-hidden="true">
-      <defs>
-        <linearGradient id="ink">
-          <stop stopColor="#dda542" stopOpacity="0" />
-          <stop offset=".58" stopColor="#f6c663" />
-          <stop offset="1" stopColor="#b28036" stopOpacity=".15" />
-        </linearGradient>
-      </defs>
-      {Array.from({ length: 42 }, (_, i) => (
-        <path
-          key={i}
-          fill="none"
-          stroke="url(#ink)"
-          strokeWidth=".85"
-          opacity={1 - i / 48}
-          d={`M0 ${118 + i * 2} C130 ${100 + i * 3} 154 ${23 + i * 2} 250 ${101 + i * 1.9} S385 ${-76 + i * 5} 492 ${62 + i * 3} Q555 ${142 + i} 660 ${42 + i * 2}`}
-        />
-      ))}
-      {[130, 270, 428, 554].map((x) => (
-        <path
-          key={x}
-          stroke="#f4c363"
-          opacity=".38"
-          strokeDasharray="2 6"
-          d={`M${x} 12V181`}
-        />
-      ))}
-    </svg>
-  );
-}
 function FirmRanking({ page, stale }: { page: Page; stale: boolean }) {
   const [market, filter] = useState("All markets");
   const rows = rankFirms(page.firms, page.cases, market);
@@ -341,7 +310,7 @@ function FirmRanking({ page, stale }: { page: Page; stale: boolean }) {
       </div>
       {rows.map(({ firm, total, counts, rank }) => (
         <a
-          key={firm.id}
+          key={market + firm.id}
           href={"/firms/" + firm.id}
           className="rank-grid rank-line"
         >
@@ -413,6 +382,26 @@ export default function Denials({ page: initial }: { page: Page }) {
           ))}
       </div>
     );
+  const chart = (
+    <OutcomeChart
+      cases={cases}
+      status={status}
+      select={(s) => {
+        choose(s === status ? "All cases" : s);
+        edit("");
+        filter("All markets");
+        more(6);
+        document
+          .getElementById("case-feed")
+          ?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "instant"
+              : "smooth",
+          });
+      }}
+    />
+  );
   const visible = cases.filter(
     (c) =>
       (market === "All markets" || market === c.market) &&
@@ -433,21 +422,15 @@ export default function Denials({ page: initial }: { page: Page }) {
           <h2>Published outcomes</h2>
         </section>
       ) : (
-        <section className="hero">
-          <Terrain />
-          <div>
-            <small>
-              <span className="dot" /> PFK NEWSROOM <em>/</em> DEMO EDITION
-            </small>
-            <h1>
-              Payout denial tracker<span>.</span>
-            </h1>
-            <p>Follow trader reports, firm replies and case outcomes.</p>
-          </div>
-        </section>
+        <Masthead />
       )}
-      {path === "/" && <FirmRanking page={page} stale={stale} />}
-      <div className="layout">
+      {path === "/" && (
+        <div className="home-summary">
+          <FirmRanking page={page} stale={stale} />
+          {chart}
+        </div>
+      )}
+      <div className="layout" id="case-feed">
         <div className="stack">
           <div className="row">
             <h2 className="flex items-center gap-2">
@@ -485,30 +468,7 @@ export default function Denials({ page: initial }: { page: Page }) {
           )}
         </div>
         <aside className="stack">
-          <section className="panel stack">
-            <div className="row">
-              <h3>Case overview</h3>
-              <small>DEMO</small>
-            </div>
-            <div className="overview">
-              <b>{cases.length}</b> published cases
-            </div>
-            <div className="meter">
-              {statuses.map((s, i) => (
-                <span
-                  key={s}
-                  className={"s" + i}
-                  style={{ flex: cases.filter((c) => c.status === s).length }}
-                />
-              ))}
-            </div>
-            {statuses.map((s, i) => (
-              <div key={s} className="row">
-                <Status value={s} />
-                <b>{cases.filter((c) => c.status === s).length}</b>
-              </div>
-            ))}
-          </section>
+          {path !== "/" && chart}
           <section className="panel stack">
             <div className="row">
               <h3>Firm directory</h3>

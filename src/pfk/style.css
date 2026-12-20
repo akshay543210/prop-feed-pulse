@@ -809,3 +809,369 @@ footer.wrap {
     display: none;
   }
 }
+.brand {
+  gap: 8px;
+  font-size: 24px;
+  letter-spacing: -1.2px;
+}
+.brand strong {
+  font-weight: 800;
+}
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 240px;
+  background: linear-gradient(105deg, #0c0d0f00 30%, #221a0f77);
+  border-color: #3a3021;
+}
+.hero-text {
+  z-index: 1;
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: clamp(36px, 4.6vw, 53px);
+  margin: 12px 0;
+}
+.orbit-scene {
+  position: absolute;
+  height: 100%;
+  width: 55%;
+  right: -2%;
+  top: 0;
+  overflow: visible;
+}
+.motion-control {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  border-radius: 50%;
+  min-height: 34px;
+  width: 34px;
+  padding: 0;
+  background: #131312cc;
+}
+.motion-control svg {
+  width: 14px;
+}
+.home-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2.28fr) minmax(250px, 1fr);
+  gap: 22px;
+  margin-top: 24px;
+}
+.home-summary .ranking {
+  margin: 0;
+  background: linear-gradient(115deg, #19191b, #101114);
+}
+.rank-grid {
+  grid-template-columns: 44px 1.45fr 1.1fr 0.48fr 0.9fr 0.7fr;
+  gap: 10px;
+}
+.rank-track {
+  border-radius: 3px;
+  background: #2a2928;
+}
+.rank-track span {
+  height: 12px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 7px, #161618 7px 9px),
+    linear-gradient(90deg, #ab6a1d, #ffdc92);
+  transform-origin: left;
+}
+.rank-line {
+  transition: background-color 0.2s;
+}
+.rank-line:hover {
+  background-color: #f2c16c09;
+}
+.rank-line:hover .mark {
+  transform: rotate(-8deg) scale(1.08);
+}
+.mark {
+  transition: transform 0.25s;
+}
+.outcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(ellipse at 50% 40%, #212128, #121316 68%);
+  gap: 8px;
+}
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: min(178px, 100%);
+  aspect-ratio: 1;
+}
+.dial svg {
+  width: 100%;
+  height: 100%;
+}
+.dial > div {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.dial strong {
+  font-size: 38px;
+  line-height: 1.15;
+}
+.dial span {
+  font-size: 14px;
+  color: #bebdc3;
+}
+.slice {
+  stroke: var(--tone);
+  cursor: pointer;
+  transition:
+    opacity 0.3s,
+    stroke-width 0.3s,
+    stroke-dasharray 0.65s;
+}
+.slice.muted {
+  opacity: 0.3;
+}
+.legend button {
+  background: none;
+  border: 0;
+  width: 100%;
+  justify-content: start;
+  gap: 10px;
+  padding: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 36px;
+}
+.legend button:hover,
+.legend button[aria-pressed="true"] {
+  background: #ffffff0b;
+}
+.legend button span {
+  width: 9px;
+  height: 9px;
+  background: var(--tone);
+  border-radius: 50%;
+}
+.legend b {
+  margin-left: auto;
+  color: var(--tone);
+}
+#case-feed {
+  scroll-margin: 18px;
+}
+@keyframes rotate-orb {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateY(-9px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(9px) rotate(3deg);
+  }
+}
+@keyframes travel {
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal-dial {
+  from {
+    opacity: 0;
+    transform: scale(0.76) rotate(-70deg);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.globe {
+  transform-origin: 350px 126px;
+  animation: rotate-orb 36s linear infinite;
+}
+.spark {
+  animation: shimmer 2.5s alternate infinite;
+}
+.stream {
+  animation: drift 5s ease-in-out alternate infinite;
+  transform-origin: center;
+}
+.traveler {
+  offset-path: path("M180 126a170 48 0 0 0 340 0a170 48 0 0 0 -340 0");
+  animation: travel 9s linear infinite;
+}
+.paused * {
+  animation-play-state: paused;
+}
+.rank-track span {
+  animation: grow 0.9s cubic-bezier(0.21, 0.85, 0.35, 1) backwards;
+}
+.rank-line:nth-child(4) .rank-track span {
+  animation-delay: 0.1s;
+}
+.rank-line:nth-child(5) .rank-track span {
+  animation-delay: 0.2s;
+}
+.rank-line:nth-child(6) .rank-track span {
+  animation-delay: 0.3s;
+}
+.dial svg {
+  animation: reveal-dial 1s ease-out;
+}
+.case {
+  animation: appear 0.35s ease-out;
+}
+@media (max-width: 1090px) {
+  .home-summary {
+    grid-template-columns: minmax(0, 1fr) 255px;
+    gap: 14px;
+  }
+  .rank-extra {
+    display: none;
+  }
+  .rank-grid {
+    grid-template-columns: 48px 1fr 32%;
+  }
+  .rank-head {
+    flex-wrap: wrap;
+  }
+  .hero h1 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 900px) {
+  .brand {
+    font-size: 20px;
+  }
+  nav a svg {
+    display: none;
+  }
+  .hero {
+    min-height: 200px;
+  }
+  .hero p {
+    max-width: 340px;
+  }
+  .orbit-scene {
+    right: -6%;
+  }
+}
+@media (max-width: 760px) {
+  .home-summary {
+    display: flex;
+    flex-direction: column;
+    margin-top: 16px;
+  }
+  .rank-grid {
+    grid-template-columns: 39px 1fr 25%;
+  }
+  .outcome {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .outcome .row {
+    grid-column: 1/-1;
+  }
+  .dial {
+    width: min(138px, 100%);
+    justify-self: center;
+  }
+  .dial strong {
+    font-size: 28px;
+  }
+  .dial span {
+    font-size: 12px;
+  }
+  .brand {
+    gap: 5px;
+    font-size: 20px;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .hero {
+    min-height: 200px;
+    padding: 26px 0;
+  }
+  .hero-text {
+    width: 61%;
+  }
+  .hero h1 {
+    font-size: clamp(30px, 6vw, 40px);
+    line-height: 1.08;
+  }
+  .hero h1 span {
+    display: block;
+  }
+  .hero p {
+    font-size: 14px;
+    max-width: 100%;
+  }
+  .hero small {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .hero em {
+    margin: 0;
+  }
+  .orbit-scene {
+    width: 95%;
+    right: -22%;
+    opacity: 0.95;
+    mask-image: linear-gradient(to right, transparent 28%, black 48%);
+  }
+  .motion-control {
+    right: 4px;
+    bottom: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .hero small {
+    display: none;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .bar .btn {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .legend button {
+    padding: 6px 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .motion-control {
+    display: none;
+  }
+}

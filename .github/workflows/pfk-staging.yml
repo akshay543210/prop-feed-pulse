@@ -1,4 +1,4 @@
-name: PFK staging checks
+name: Payordinals staging checks
 on:
   push:
     branches: [pfk-staging]

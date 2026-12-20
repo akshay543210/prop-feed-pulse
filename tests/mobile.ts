@@ -56,6 +56,9 @@ const call = (token: string, a: string, b: object = {}) =>
   action(db, services, token, a, b as Record<string, unknown>, "local");
 try {
   await go("/");
+  assert((await p.title()).includes("Payordinals"));
+  assert.equal(await p.locator(".brand").innerText(), "Payordinals");
+  await p.waitForTimeout(1300);
   await p.screenshot({ path: "/tmp/pfk-mobile.png" });
   await p.setViewportSize({ width: 1320, height: 1050 });
   await p.screenshot({ path: "/tmp/pfk-wide.png" });
@@ -72,6 +75,24 @@ try {
     "2",
     "1",
   ]);
+  await click("Pause animation");
+  assert.equal(
+    await p
+      .locator(".globe")
+      .evaluate((el) => getComputedStyle(el).animationPlayState),
+    "paused",
+  );
+  await click("Play animation");
+  await p.locator(".legend button").last().click();
+  assert.equal(await p.locator(".case").count(), 3);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(
+    await p
+      .locator(".globe")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "none",
+  );
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   await label("Rank firms by market").selectOption("CME Futures");
   assert.deepEqual(await p.locator(".rank-firm strong").allTextContents(), [
     "Vertex Harbor",

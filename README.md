@@ -1,4 +1,4 @@
-# PFK Payout Cases
+# Payordinals
 
 A fictional staging newsroom for reviewing prop-firm payout denials. This branch extends the original React/Vite, TypeScript, Tailwind and Supabase project. The original approval, ranking and public profile pages remain outside the active route tree. The Node handler renders pages server-side and serves the reviewed data, media and sitemap. Vite builds browser assets only.
 
